@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API Test Console</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .test-section {
+            margin: 20px 0;
+            padding: 20px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            background: #f9f9f9;
+        }
+        .test-result {
+            margin-top: 15px;
+            padding: 15px;
+            border-radius: 6px;
+            background: #fff;
+            border: 1px solid #e0e0e0;
+            white-space: pre-wrap;
+            font-family: monospace;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .success { background-color: #d4edda; border-color: #c3e6cb; color: #155724; }
+        .error { background-color: #f8d7da; border-color: #f5c6cb; color: #721c24; }
+        .info { background-color: #d1ecf1; border-color: #bee5eb; color: #0c5460; }
+        .btn-test { margin: 5px; padding: 10px 15px; }
+        .form-inline { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+        .form-inline input { flex: 1; min-width: 200px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="dashboard-header">
+            <div class="header-content">
+                <h1>🔧 API Test Console</h1>
+                <div class="user-info">
+                    <a href="index.html" class="btn btn-secondary">← Back to Home</a>
+                </div>
+            </div>
+        </header>
+        
+        <main class="dashboard-content" style="max-width: 900px;">
+            <!-- Backend Status Check -->
+            <div class="card">
+                <h3>🚀 Backend Connection Status</h3>
+                <p>Check if your Spring Boot backend is running and accessible.</p>
+                <button id="checkStatusBtn" class="btn btn-primary">Check Backend Status</button>
+                <div id="statusResult" class="test-result"></div>
+            </div>
+            
+            <!-- User Registration Test -->
+            <div class="card">
+                <h3>📝 Test User Registration</h3>
+                <p>Test the signup endpoint with sample data.</p>
+                <div class="form-inline">
+                    <input type="text" id="testName" placeholder="Full Name" value="Test User">
+                    <input type="email" id="testEmail" placeholder="Email" value="test@example.com">
+                    <input type="password" id="testPassword" placeholder="Password" value="test123">
+                    <select id="testRole">
+                        <option value="USER">USER</option>
+                        <option value="ADMIN">ADMIN</option>
+                    </select>
+                    <button id="testSignupBtn" class="btn btn-primary btn-test">Test Signup</button>
+                </div>
+                <div id="signupResult" class="test-result"></div>
+            </div>
+            
+            <!-- User Login Test -->
+            <div class="card">
+                <h3>🔐 Test User Login</h3>
+                <p>Test the login endpoint and JWT token generation.</p>
+                <div class="form-inline">
+                    <input type="email" id="loginEmail" placeholder="Email" value="test@example.com">
+                    <input type="password" id="loginPassword" placeholder="Password" value="test123">
+                    <button id="testLoginBtn" class="btn btn-primary btn-test">Test Login</button>
+                </div>
+                <div id="loginResult" class="test-result"></div>
+            </div>
+            
+            <!-- Protected Data Test -->
+            <div class="card">
+                <h3>🔒 Test Protected Endpoints</h3>
+                <p>Test accessing protected data with JWT token.</p>
+                <button id="testProtectedBtn" class="btn btn-primary">Test Protected Data</button>
+                <button id="clearTokenBtn" class="btn btn-secondary">Clear Token</button>
+                <div id="protectedResult" class="test-result"></div>
+            </div>
+            
+            <!-- Raw API Test -->
+            <div class="card">
+                <h3>⚡ Raw API Test</h3>
+                <p>Send custom API requests to test endpoints.</p>
+                <div class="form-inline">
+                    <select id="apiMethod">
+                        <option value="GET">GET</option>
+                        <option value="POST">POST</option>
+                        <option value="PUT">PUT</option>
+                        <option value="DELETE">DELETE</option>
+                    </select>
+                    <input type="text" id="apiEndpoint" placeholder="/api/endpoint" value="/api/logins">
+                    <button id="testRawApiBtn" class="btn btn-primary btn-test">Send Request</button>
+                </div>
+                <textarea id="apiBody" placeholder="Request body (JSON)" rows="3" style="width: 100%; margin: 10px 0;"></textarea>
+                <div id="rawApiResult" class="test-result"></div>
+            </div>
+        </main>
+    </div>
+    
+    <script src="js/auth.js"></script>
+    <script>
+        // Backend status check
+        document.getElementById('checkStatusBtn').addEventListener('click', async function() {
+            const result = document.getElementById('statusResult');
+            result.textContent = 'Checking backend status...';
+            result.className = 'test-result info';
+            
+            try {
+                const response = await fetch('http://localhost:8081/api/auth/signin', {
+                    method: 'OPTIONS',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+                
+                if (response.status === 200 || response.status === 405) {
+                    result.textContent = '✅ Backend is running and accessible!\nEndpoint: http://localhost:8081\nStatus: Connected';
+                    result.className = 'test-result success';
+                } else {
+                    result.textContent = `⚠️ Backend responded with status: ${response.status}`;
+                    result.className = 'test-result error';
+                }
+            } catch (error) {
+                result.textContent = `❌ Backend connection failed:\n${error.message}\n\nMake sure your Spring Boot application is running on port 8081.`;
+                result.className = 'test-result error';
+            }
+        });
+        
+        // Test signup
+        document.getElementById('testSignupBtn').addEventListener('click', async function() {
+            const result = document.getElementById('signupResult');
+            const name = document.getElementById('testName').value;
+            const email = document.getElementById('testEmail').value;
+            const password = document.getElementById('testPassword').value;
+            const role = document.getElementById('testRole').value;
+            
+            result.textContent = 'Testing signup...';
+            result.className = 'test-result info';
+            
+            const response = await signup(name, email, password, role);
+            
+            if (response.success) {
+                result.textContent = `✅ Signup successful!\nResponse: ${JSON.stringify(response.data, null, 2)}`;
+                result.className = 'test-result success';
+            } else {
+                result.textContent = `❌ Signup failed:\n${response.message}`;
+                result.className = 'test-result error';
+            }
+        });
+        
+        // Test login
+        document.getElementById('testLoginBtn').addEventListener('click', async function() {
+            const result = document.getElementById('loginResult');
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+            
+            result.textContent = 'Testing login...';
+            result.className = 'test-result info';
+            
+            const response = await login(email, password);
+            
+            if (response.success) {
+                result.textContent = `✅ Login successful!\nJWT Token: ${response.data.token.substring(0, 50)}...\nUser: ${response.data.name}\nEmail: ${response.data.email}\nRole: ${response.data.role}`;
+                result.className = 'test-result success';
+            } else {
+                result.textContent = `❌ Login failed:\n${response.message}`;
+                result.className = 'test-result error';
+            }
+        });
+        
+        // Test protected data
+        document.getElementById('testProtectedBtn').addEventListener('click', async function() {
+            const result = document.getElementById('protectedResult');
+            
+            if (!getToken()) {
+                result.textContent = '❌ No JWT token found. Please login first.';
+                result.className = 'test-result error';
+                return;
+            }
+            
+            result.textContent = 'Testing protected endpoint...';
+            result.className = 'test-result info';
+            
+            const response = await loadProtectedData();
+            
+            if (response.success) {
+                result.textContent = `✅ Protected data loaded successfully!\nData: ${JSON.stringify(response.data, null, 2)}`;
+                result.className = 'test-result success';
+            } else {
+                result.textContent = `❌ Protected data request failed:\n${response.message}`;
+                result.className = 'test-result error';
+            }
+        });
+        
+        // Clear token
+        document.getElementById('clearTokenBtn').addEventListener('click', function() {
+            removeToken();
+            document.getElementById('protectedResult').textContent = 'JWT token cleared.';
+            document.getElementById('protectedResult').className = 'test-result info';
+        });
+        
+        // Raw API test
+        document.getElementById('testRawApiBtn').addEventListener('click', async function() {
+            const result = document.getElementById('rawApiResult');
+            const method = document.getElementById('apiMethod').value;
+            const endpoint = document.getElementById('apiEndpoint').value;
+            const body = document.getElementById('apiBody').value;
+            
+            result.textContent = `Testing ${method} ${endpoint}...`;
+            result.className = 'test-result info';
+            
+            const options = { method };
+            if (body && (method === 'POST' || method === 'PUT')) {
+                options.body = body;
+            }
+            
+            const response = await apiRequest(endpoint, options);
+            
+            if (response.success) {
+                result.textContent = `✅ ${method} request successful!\nResponse: ${JSON.stringify(response.data, null, 2)}`;
+                result.className = 'test-result success';
+            } else {
+                result.textContent = `❌ ${method} request failed:\n${response.message}`;
+                result.className = 'test-result error';
+            }
+        });
+        
+        // Auto-check backend status on load
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('checkStatusBtn').click();
+        });
+    </script>
+</body>
+</html>

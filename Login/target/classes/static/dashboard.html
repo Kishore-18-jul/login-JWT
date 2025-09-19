@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Welcome</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="container">
+        <header class="dashboard-header">
+            <div class="header-content">
+                <h1>Welcome to Dashboard</h1>
+                <div class="user-info">
+                    <span id="userName">Loading...</span>
+                    <button id="logoutBtn" class="btn btn-secondary">Logout</button>
+                </div>
+            </div>
+        </header>
+        
+        <main class="dashboard-content">
+            <div class="card">
+                <h3>User Information</h3>
+                <div id="userDetails">
+                    <p><strong>Name:</strong> <span id="userNameDetail"></span></p>
+                    <p><strong>Email:</strong> <span id="userEmail"></span></p>
+                    <p><strong>Role:</strong> <span id="userRole"></span></p>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h3>Protected Data</h3>
+                <div id="protectedData">
+                    <p>This content is only visible to authenticated users.</p>
+                    <button id="loadDataBtn" class="btn btn-primary">Load User Data</button>
+                    <div id="dataResult"></div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h3>JWT Token Info</h3>
+                <div id="tokenInfo">
+                    <p><strong>Token Status:</strong> <span id="tokenStatus">Valid</span></p>
+                    <p><strong>Expires:</strong> <span id="tokenExpiry"></span></p>
+                    <button id="refreshTokenBtn" class="btn btn-secondary">Check Token</button>
+                </div>
+            </div>
+        </main>
+    </div>
+    
+    <script src="js/auth.js"></script>
+    <script>
+        // Check authentication on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            if (!isAuthenticated()) {
+                window.location.href = 'login.html';
+                return;
+            }
+            
+            loadUserInfo();
+            displayTokenInfo();
+        });
+        
+        // Logout functionality
+        document.getElementById('logoutBtn').addEventListener('click', function() {
+            logout();
+            window.location.href = 'login.html';
+        });
+        
+        // Load protected data
+        document.getElementById('loadDataBtn').addEventListener('click', async function() {
+            const result = await loadProtectedData();
+            const dataResult = document.getElementById('dataResult');
+            
+            if (result.success) {
+                dataResult.innerHTML = '<h4>All Users:</h4><pre>' + JSON.stringify(result.data, null, 2) + '</pre>';
+            } else {
+                dataResult.innerHTML = '<p class="error">Failed to load data: ' + result.message + '</p>';
+            }
+        });
+        
+        // Check token status
+        document.getElementById('refreshTokenBtn').addEventListener('click', function() {
+            displayTokenInfo();
+        });
+        
+        function loadUserInfo() {
+            const userInfo = getUserInfo();
+            if (userInfo) {
+                document.getElementById('userName').textContent = userInfo.name;
+                document.getElementById('userNameDetail').textContent = userInfo.name;
+                document.getElementById('userEmail').textContent = userInfo.email;
+                document.getElementById('userRole').textContent = userInfo.role;
+            }
+        }
+        
+        function displayTokenInfo() {
+            const token = getToken();
+            const statusElement = document.getElementById('tokenStatus');
+            const expiryElement = document.getElementById('tokenExpiry');
+            
+            if (token) {
+                try {
+                    const payload = JSON.parse(atob(token.split('.')[1]));
+                    const expiry = new Date(payload.exp * 1000);
+                    const now = new Date();
+                    
+                    if (expiry > now) {
+                        statusElement.textContent = 'Valid';
+                        statusElement.className = 'status-valid';
+                    } else {
+                        statusElement.textContent = 'Expired';
+                        statusElement.className = 'status-expired';
+                    }
+                    
+                    expiryElement.textContent = expiry.toLocaleString();
+                } catch (error) {
+                    statusElement.textContent = 'Invalid';
+                    statusElement.className = 'status-invalid';
+                    expiryElement.textContent = 'Unknown';
+                }
+            } else {
+                statusElement.textContent = 'No Token';
+                statusElement.className = 'status-invalid';
+                expiryElement.textContent = 'N/A';
+            }
+        }
+    </script>
+</body>
+</html>

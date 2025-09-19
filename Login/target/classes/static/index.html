@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secure Login System</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="container">
+        <div class="auth-form">
+            <div class="form-header">
+                <h2>Welcome to Secure Login System</h2>
+                <p>JWT Authentication with Spring Boot</p>
+            </div>
+            
+            <div class="form-group">
+                <a href="login.html" class="btn btn-primary">Sign In</a>
+            </div>
+            
+            <div class="form-group">
+                <a href="signup.html" class="btn btn-secondary">Create Account</a>
+            </div>
+            
+            <div class="form-footer">
+                <p>Secure authentication powered by JWT tokens</p>
+                <p><a href="test-api.html">🔧 API Test Console</a></p>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // Auto-redirect if already authenticated
+        if (localStorage.getItem('jwt_token')) {
+            const token = localStorage.getItem('jwt_token');
+            try {
+                const payload = JSON.parse(atob(token.split('.')[1]));
+                const currentTime = Date.now() / 1000;
+                if (payload.exp > currentTime) {
+                    window.location.href = 'dashboard.html';
+                }
+            } catch (error) {
+                // Invalid token, stay on landing page
+            }
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login Debug Helper</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        .debug-section { 
+            margin: 20px 0; 
+            padding: 15px; 
+            border: 1px solid #ddd; 
+            border-radius: 8px; 
+            background: #f9f9f9; 
+        }
+        .step { 
+            padding: 10px; 
+            margin: 10px 0; 
+            border-left: 4px solid #007bff; 
+            background: #f8f9fa; 
+        }
+        .success { border-left-color: #28a745; background: #d4edda; }
+        .error { border-left-color: #dc3545; background: #f8d7da; }
+        .warning { border-left-color: #ffc107; background: #fff3cd; }
+        .result { 
+            padding: 10px; 
+            margin: 10px 0; 
+            background: #f8f9fa; 
+            border-radius: 4px; 
+            font-family: monospace; 
+            white-space: pre-wrap; 
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="dashboard-header">
+            <div class="header-content">
+                <h1>🔐 Login Debug Helper</h1>
+                <div class="user-info">
+                    <a href="index.html" class="btn btn-secondary">← Back to Home</a>
+                </div>
+            </div>
+        </header>
+        
+        <main class="dashboard-content" style="max-width: 900px;">
+            
+            <div class="card">
+                <h3>🚀 Step 1: Create Test Account</h3>
+                <p>First, let's create a test account to ensure we have valid credentials.</p>
+                
+                <div class="form-inline">
+                    <input type="text" id="signupName" placeholder="Name" value="Test User">
+                    <input type="email" id="signupEmail" placeholder="Email" value="debug@test.com">
+                    <input type="password" id="signupPassword" placeholder="Password" value="password123">
+                    <button id="createAccountBtn" class="btn btn-primary">Create Test Account</button>
+                </div>
+                <div id="signupResult" class="result"></div>
+            </div>
+            
+            <div class="card">
+                <h3>🔐 Step 2: Test Login</h3>
+                <p>Now let's test login with the exact same credentials.</p>
+                
+                <div class="form-inline">
+                    <input type="email" id="loginEmail" placeholder="Email" value="debug@test.com">
+                    <input type="password" id="loginPassword" placeholder="Password" value="password123">
+                    <button id="testLoginBtn" class="btn btn-primary">Test Login</button>
+                </div>
+                <div id="loginResult" class="result"></div>
+            </div>
+            
+            <div class="card">
+                <h3>🔍 Step 3: Check Existing Users</h3>
+                <p>Let's see what users exist in your database.</p>
+                
+                <button id="checkUsersBtn" class="btn btn-secondary">Check All Users</button>
+                <div id="usersResult" class="result"></div>
+            </div>
+            
+            <div class="card">
+                <h3>📝 Step 4: Manual Login Test</h3>
+                <p>Try logging in with any existing account from your database.</p>
+                
+                <div class="form-inline">
+                    <input type="email" id="manualEmail" placeholder="Enter existing email">
+                    <input type="password" id="manualPassword" placeholder="Enter password">
+                    <button id="manualLoginBtn" class="btn btn-primary">Manual Login Test</button>
+                </div>
+                <div id="manualResult" class="result"></div>
+            </div>
+            
+            <div class="card">
+                <h3>🛠️ Common Solutions</h3>
+                <div class="debug-section">
+                    <h4>❌ If you keep getting "Authentication failed":</h4>
+                    <div class="step">
+                        <strong>1. Password Mismatch:</strong> Make sure you're using the exact password you used during signup.
+                    </div>
+                    <div class="step">
+                        <strong>2. Email Case Sensitivity:</strong> Ensure email is in the correct case (usually lowercase).
+                    </div>
+                    <div class="step">
+                        <strong>3. Use Test Account:</strong> Create a new test account using Step 1 above.
+                    </div>
+                    <div class="step">
+                        <strong>4. Check Database:</strong> Use Step 3 to see what users actually exist.
+                    </div>
+                </div>
+            </div>
+            
+        </main>
+    </div>
+    
+    <script src="js/auth.js"></script>
+    <script>
+        // Step 1: Create test account
+        document.getElementById('createAccountBtn').addEventListener('click', async function() {
+            const result = document.getElementById('signupResult');
+            const name = document.getElementById('signupName').value;
+            const email = document.getElementById('signupEmail').value;
+            const password = document.getElementById('signupPassword').value;
+            
+            result.textContent = '⏳ Creating test account...';
+            result.className = 'result';
+            
+            const response = await signup(name, email, password, 'USER');
+            
+            if (response.success) {
+                result.textContent = `✅ Test account created successfully!
+Name: ${name}
+Email: ${email}
+Password: ${password}
+
+➡️ Now try Step 2 with these exact credentials.`;
+                result.className = 'result success';
+                
+                // Auto-fill login form
+                document.getElementById('loginEmail').value = email;
+                document.getElementById('loginPassword').value = password;
+                document.getElementById('manualEmail').value = email;
+                document.getElementById('manualPassword').value = password;
+            } else {
+                result.textContent = `❌ Failed to create account:\n${response.message}\n\nIf email already exists, use Step 2 with existing credentials.`;
+                result.className = 'result error';
+            }
+        });
+        
+        // Step 2: Test login
+        document.getElementById('testLoginBtn').addEventListener('click', async function() {
+            const result = document.getElementById('loginResult');
+            const email = document.getElementById('loginEmail').value;
+            const password = document.getElementById('loginPassword').value;
+            
+            result.textContent = '⏳ Testing login...';
+            result.className = 'result';
+            
+            const response = await login(email, password);
+            
+            if (response.success) {
+                result.textContent = `✅ Login successful!
+Token received: ${response.data.token.substring(0, 50)}...
+User: ${response.data.name}
+Email: ${response.data.email}
+Role: ${response.data.role}
+
+🎉 Your login is working correctly!`;
+                result.className = 'result success';
+            } else {
+                result.textContent = `❌ Login failed:
+${response.message}
+
+Possible issues:
+- Wrong password
+- Email doesn't exist
+- Account not created properly
+
+Try creating a new account in Step 1.`;
+                result.className = 'result error';
+            }
+        });
+        
+        // Step 3: Check users
+        document.getElementById('checkUsersBtn').addEventListener('click', async function() {
+            const result = document.getElementById('usersResult');
+            
+            result.textContent = '⏳ Checking database users...';
+            result.className = 'result';
+            
+            // First create a test account to get a token
+            const testLogin = await login('debug@test.com', 'password123');
+            
+            if (testLogin.success) {
+                const usersResponse = await loadProtectedData();
+                
+                if (usersResponse.success) {
+                    result.textContent = `✅ Users in database:\n${JSON.stringify(usersResponse.data, null, 2)}\n\nYou can use any of these emails to login.`;
+                    result.className = 'result success';
+                } else {
+                    result.textContent = `❌ Failed to fetch users:\n${usersResponse.message}`;
+                    result.className = 'result error';
+                }
+            } else {
+                result.textContent = `❌ Cannot fetch users: Need to login first.\nCreate a test account in Step 1, then try again.`;
+                result.className = 'result warning';
+            }
+        });
+        
+        // Step 4: Manual login
+        document.getElementById('manualLoginBtn').addEventListener('click', async function() {
+            const result = document.getElementById('manualResult');
+            const email = document.getElementById('manualEmail').value;
+            const password = document.getElementById('manualPassword').value;
+            
+            if (!email || !password) {
+                result.textContent = '❌ Please enter both email and password.';
+                result.className = 'result error';
+                return;
+            }
+            
+            result.textContent = '⏳ Testing manual login...';
+            result.className = 'result';
+            
+            const response = await login(email, password);
+            
+            if (response.success) {
+                result.textContent = `✅ Manual login successful!
+Welcome ${response.data.name}!
+
+🔑 These credentials work:
+Email: ${email}
+Password: ${password}
+
+You can now use these on the main login page.`;
+                result.className = 'result success';
+            } else {
+                result.textContent = `❌ Manual login failed:
+${response.message}
+
+Tips:
+- Double-check the password
+- Try creating a new account
+- Use the test account from Step 1`;
+                result.className = 'result error';
+            }
+        });
+        
+        // Auto-run: Check if we can create test account
+        document.addEventListener('DOMContentLoaded', function() {
+            const info = document.createElement('div');
+            info.className = 'step warning';
+            info.innerHTML = '<h4>🔍 Quick Debug Tips:</h4><p>1. <strong>Try Step 1 first</strong> - Create a test account<br>2. <strong>Use exact same credentials</strong> for login<br>3. <strong>Check browser console</strong> (F12) for detailed errors<br>4. <strong>Passwords are case-sensitive</strong></p>';
+            document.querySelector('main').insertBefore(info, document.querySelector('.card'));
+        });
+    </script>
+</body>
+</html>
